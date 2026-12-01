@@ -17,3 +17,62 @@ knitr::opts_chunk$set(
 
 ```
 
+## Problem 1
+
+```{r}
+homicide_df =
+  read_csv("data/homicide-data.csv", na = c("", "Unknown"))
+
+glimpse(homicide_df)
+
+homicide_df |> 
+  count(disposition)
+
+homicide_df |> 
+  count(victim_race)
+
+homicide_df |> 
+  count(victim_sex)
+```
+
+```{r}
+homicide_df =
+  homicide_df |> 
+  mutate(
+    city_state = str_c(city, state, sep = ", "),
+    solved = if_else(disposition == "Closed by arrest", 1, 0),
+    victim_age = as.numeric(victim_age)
+  ) |> 
+  filter(
+    !city_state %in% c(
+      "Dallas, TX",
+      "Phoenix, AZ",
+      "Kansas City, MO",
+      "Tulsa, AL"
+    ),
+    victim_race %in% c("White", "Black")
+  ) |>
+  mutate(
+    victim_race = factor(victim_race, levels = c("White", "Black")),
+    victim_sex = factor(victim_sex, levels = c("Female", "Male"))
+  )
+```
+
+```{r}
+dim(homicide_df)
+
+homicide_df |>
+  count(victim_race)
+
+homicide_df |>
+  count(solved)
+
+homicide_df |> 
+  summarise(
+    n_cities = n_distinct(city_state),
+    missing_age = sum(is.na(victim_age)),
+    missing_sex = sum(is.na(victim_sex))
+  )
+  
+```
+
