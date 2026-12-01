@@ -95,3 +95,64 @@ baltimore_fit |>
   knitr::kable(digits = 3)
 ```
 
+```{r}
+city_models =
+  homicide_df |> 
+  nest(data = -city_state)
+```
+
+```{r}
+city_models =
+  city_models |> 
+  mutate(
+    fit = map(
+      data,
+      \(df) glm(
+        solved ~ victim_age + victim_sex + victim_race,
+        data = df,
+        family = binomial()
+      )
+    )
+  )
+```
+
+```{r}
+city_results =
+  city_models |> 
+  mutate(
+    results = map(
+      fit,
+      \(model) broom::tidy(
+        model,
+        conf.int = TRUE,
+        exponentiate = TRUE
+      )
+    )
+  ) |> 
+  select(city_state, results) |> 
+  unnest(results) |> 
+  filter(term == "victim_sexMale") |> 
+  select(city_state, estimate, conf.low, conf.high)
+```
+
+```{r}
+city_results |> 
+  mutate(city_state = fct_reorder(city_state, estimate)) |> 
+  ggplot(aes(x = estimate, y = city_state)) +
+  geom_point() +
+  geom_errorbar(
+    aes(xmin = conf.low, xmax = conf.high),
+    width = 0.2
+  ) +
+  geom_vline(xintercept = 1, linetype = "dashed") +
+  labs(
+    tittle = "Adjusted Odds Ratios Across Cities",
+    x = "Adjusted OR (Male vs Female)",
+    y = "City"
+  ) +
+  theme_minimal()
+```
+
+Most cities' estimated odds ratios are less than 1, suggesting that homicides involving male victims tend to have lower odds of being solved than those involving female victims after adjusting for age and race. 
+
+Albuquerque, Stockton and Fresno have relatively wide confidence intervals, indicating lower precision in their estimates. For some cities, the confidence intervals include 1, indicating insufficient statistical evidence of a difference in the odds of solving homicides between male and female victims.
