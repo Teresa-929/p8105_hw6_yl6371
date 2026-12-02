@@ -311,3 +311,75 @@ birthweight_df |>
 ```
 
 Most residuals are centered around zero. However, some curvature is observed at lower fitted values, and the spread of residuals varies across fitted values, suggesting possible nonlinearity and heteroscedasticity. Several large residuals are also observed, indicating that the model may not fit some observations well.
+
+```{r}
+set.seed(123)
+
+cv_df =
+  crossv_mc(birthweight_df, n = 100, test = 0.2) |>
+  mutate(
+    train = map(train, as_tibble),
+    test = map(test, as_tibble)
+  )
+```
+
+```{r}
+cv_df =
+  cv_df |>
+  mutate(
+    model_1 = map(
+      train,
+      \(df) lm(
+        bwt ~ bhead + blength + babysex + gaweeks + ppbmi + smoken + wtgain,
+        data = df
+      )
+    ),
+    model_2 = map(
+      train,
+      \(df) lm(bwt ~ blength + gaweeks, data = df)
+    ),
+    model_3 = map(
+      train,
+      \(df) lm(bwt ~ bhead * blength * babysex, data = df)
+    )
+  )
+```
+
+```{r}
+cv_df =
+  cv_df |>
+  mutate(
+    rmse_model_1 = map2_dbl(model_1, test, rmse),
+    rmse_model_2 = map2_dbl(model_2, test, rmse),
+    rmse_model_3 = map2_dbl(model_3, test, rmse)
+  )
+```
+
+```{r}
+cv_df |>
+  select(.id, starts_with("rmse")) |>
+  pivot_longer(
+    cols = starts_with("rmse"),
+    names_to = "model",
+    values_to = "rmse"
+  ) |>
+  mutate(
+    model = recode(
+      model,
+      rmse_model_1 = "My model",
+      rmse_model_2 = "Main effects model",
+      rmse_model_3 = "Interaction model"
+    )
+  ) |>
+  ggplot(aes(x = model, y = rmse, fill = model)) +
+  geom_violin() +
+  labs(
+    title = "Cross-validation RMSE Across Models",
+    x = "Model",
+    y = "RMSE (g)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+Based on the cross-validation results, my proposed model generally has the lowest RMSE, followed by the interaction model. The main effects model has substantially higher RMSE than the other two models. Although the RMSE distributions of my model and the interaction model overlap, my model tends to have lower prediction errors. Therefore, my proposed model provides the best predictive performance among the three models considered.
