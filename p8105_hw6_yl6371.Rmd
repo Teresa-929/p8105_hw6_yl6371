@@ -203,4 +203,44 @@ bootstrap_results =
   mutate(beta_ratio = tmin / prcp)
 ```
 
+```{r}
+bootstrap_results |> 
+  ggplot(aes(x = r_squared)) +
+  geom_density() +
+  labs(
+    title = "Bootstrap Distribution of R-squared",
+    x = "R-squared",
+    y = "Density"
+  ) +
+  theme_minimal()
+```
+
+The bootstrap distribution of R-squared is unimodal and approximately bell-shaped, with a slight left skew. 
+
+It is centered around 0.941 and has a relatively narrow spread, indicating that the R-squared estimates are fairly stable across bootstrap samples. 
+
+```{r}
+bootstrap_results |> 
+  ggplot(aes(x = beta_ratio)) +
+  geom_density() +
+  labs(
+    title = "Bootstrap Distribution of Coefficient Ratio",
+    x = "Coefficient Ratio (tmin / prcp)",
+    y = "Density"
+  ) +
+  theme_minimal()
+```
+
+The bootstrap distribution of the coefficient ratio is left-skewed and has a long left tail. It is asymmetric and has a wide spread.
+
+```{r}
+bootstrap_results |>
+  summarise(
+    r_squared_lower = quantile(r_squared, 0.025),
+    r_squared_upper = quantile(r_squared, 0.975),
+    beta_ratio_lower = quantile(beta_ratio, 0.025),
+    beta_ratio_upper = quantile(beta_ratio, 0.975)
+  ) |>
+  knitr::kable()
+```
 
