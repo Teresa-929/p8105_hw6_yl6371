@@ -156,3 +156,51 @@ city_results |>
 Most cities' estimated odds ratios are less than 1, suggesting that homicides involving male victims tend to have lower odds of being solved than those involving female victims after adjusting for age and race. 
 
 Albuquerque, Stockton and Fresno have relatively wide confidence intervals, indicating lower precision in their estimates. For some cities, the confidence intervals include 1, indicating insufficient statistical evidence of a difference in the odds of solving homicides between male and female victims.
+
+## Problem 2
+
+```{r}
+data("weather_df")
+```
+
+```{r}
+set.seed(123)
+
+bootstrap_df =
+  weather_df |> 
+  modelr::bootstrap(n = 5000)
+```
+
+```{r}
+bootstrap_df =
+  bootstrap_df |> 
+  mutate(
+    fit = map(
+      strap,
+      \(sample) lm(tmax ~ tmin + prcp, data = sample)
+    )
+  )
+```
+
+```{r}
+bootstrap_results =
+  bootstrap_df |> 
+  mutate(
+    r_squared = map_dbl(
+      fit,
+      \(model) broom::glance(model) |>  pull(r.squared)
+    ),
+    coefficients = map(fit, broom::tidy)
+  ) |> 
+  select(.id, r_squared, coefficients) |> 
+  unnest(coefficients) |> 
+  filter(term %in% c("tmin", "prcp")) |> 
+  select(.id, r_squared, term, estimate) |> 
+  pivot_wider(
+    names_from = term,
+    values_from = estimate
+  ) |> 
+  mutate(beta_ratio = tmin / prcp)
+```
+
+
